@@ -1,40 +1,53 @@
 import math
+import random
+import numpy as np
+import matplotlib.pyplot as plt
 
-# Partie D : Loi de Poisson
+# Partie D : Loi de Poisson (recherche de cle)
+lam = float(input("Essais par seconde : "))
+t = float(input("Duree (s) : "))
 
-def probabilite_succes(lam, N):
-    """Calcule la probabilite d'obtenir au moins un succes."""
-    return -math.expm1(-lam / N)
+n_cesar = 26
+n_aes = 2 ** 256
 
+# Parametres mu = (lambda * t) / N
+mu_c = lam * t / n_cesar
+mu_a = lam * t / n_aes
 
-def calculer_probabilites(lam):
-    # Nombre de cles possibles
-    N_cesar = 26
-    N_aes = 2 ** 256
+# P(au moins 1 succes) = 1 - exp(-mu)
+p_c = -math.expm1(-mu_c)
+p_a = -math.expm1(-mu_a)
 
-    p_cesar = probabilite_succes(lam, N_cesar)
-    p_aes = probabilite_succes(lam, N_aes)
+# Simulation rapide pour Cesar
+essais = 1000
+ok = 0
+nb_tentatives = int(lam * t)
+for _ in range(essais):
+    cle = random.randrange(n_cesar)
+    for _ in range(nb_tentatives):
+        if random.randrange(n_cesar) == cle:
+            ok += 1
+            break
 
-    return p_cesar, p_aes
+p_c_simu = ok / essais
 
+print("Cesar theo :", round(p_c, 4), "| simu :", p_c_simu)
+print("AES-256 theo :", p_a)
 
-def main():
-    try:
-        lam = float(input("Donner le nombre de tentatives par seconde : "))
+# Courbe de la loi de Poisson + repere Cesar
+x = np.linspace(0, 5, 200)
+y = 1 - np.exp(-x)
 
-        if lam <= 0 or not math.isfinite(lam):
-            print("Veuillez entrer un nombre positif.")
-            return
+plt.figure(figsize=(8, 5))
+plt.plot(x, y, label="1 - exp(-mu)")
+if mu_c <= 5:
+    plt.scatter([mu_c], [p_c], color="red", zorder=5, label="Cesar")
 
-        p_cesar, p_aes = calculer_probabilites(lam)
-
-        print("\nResultats :")
-        print("Probabilite pour Cesar :", p_cesar)
-        print("Probabilite pour AES-256 :", p_aes)
-
-    except ValueError:
-        print("Veuillez entrer une valeur numerique valide.")
-
-
-if __name__ == "__main__":
-    main()
+plt.xlabel("mu = lambda * t / N")
+plt.ylabel("P(>= 1 succes)")
+plt.title("Loi de Poisson")
+plt.grid(True, linestyle="--", alpha=0.5)
+plt.legend()
+plt.tight_layout()
+plt.savefig("courbe_poisson.png", dpi=150)
+print("Image sauvegardee : courbe_poisson.png")
